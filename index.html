@@ -1,0 +1,1651 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>EÜR Generator</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+            position: relative;
+        }
+
+        .header h1 {
+            font-size: 32px;
+            margin-bottom: 10px;
+        }
+
+        .header p {
+            font-size: 16px;
+            opacity: 0.9;
+        }
+
+        .data-management {
+            margin-top: 15px;
+            display: flex;
+            gap: 10px;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+
+        .data-btn {
+            background: rgba(255, 255, 255, 0.2);
+            color: white;
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            padding: 8px 16px;
+            border-radius: 6px;
+            font-size: 13px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .data-btn:hover {
+            background: rgba(255, 255, 255, 0.3);
+            transform: translateY(-2px);
+        }
+
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 1000;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.7);
+            animation: fadeIn 0.3s ease;
+        }
+
+        .modal-content {
+            background: white;
+            margin: 5% auto;
+            padding: 30px;
+            border-radius: 15px;
+            width: 90%;
+            max-width: 600px;
+            max-height: 80vh;
+            overflow-y: auto;
+            animation: slideDown 0.3s ease;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        @keyframes slideDown {
+            from { transform: translateY(-50px); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            padding-bottom: 15px;
+            border-bottom: 2px solid #667eea;
+        }
+
+        .modal-header h2 {
+            color: #667eea;
+            margin: 0;
+        }
+
+        .close-modal {
+            font-size: 28px;
+            font-weight: bold;
+            color: #999;
+            cursor: pointer;
+            transition: color 0.3s;
+        }
+
+        .close-modal:hover {
+            color: #333;
+        }
+
+        .version-item {
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 10px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-left: 4px solid #667eea;
+        }
+
+        .version-info {
+            flex: 1;
+        }
+
+        .version-name {
+            font-weight: 600;
+            color: #333;
+            margin-bottom: 5px;
+        }
+
+        .version-date {
+            font-size: 12px;
+            color: #666;
+        }
+
+        .version-actions {
+            display: flex;
+            gap: 8px;
+        }
+
+        .version-btn {
+            padding: 6px 12px;
+            border: none;
+            border-radius: 6px;
+            font-size: 12px;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .version-btn.load {
+            background: #28a745;
+            color: white;
+        }
+
+        .version-btn.load:hover {
+            background: #218838;
+        }
+
+        .version-btn.delete {
+            background: #dc3545;
+            color: white;
+        }
+
+        .version-btn.delete:hover {
+            background: #c82333;
+        }
+
+        .auto-save-indicator {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            background: #28a745;
+            color: white;
+            padding: 10px 20px;
+            border-radius: 25px;
+            font-size: 13px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+            display: none;
+            animation: slideIn 0.3s ease;
+        }
+
+        @keyframes slideIn {
+            from { transform: translateX(100px); opacity: 0; }
+            to { transform: translateX(0); opacity: 1; }
+        }
+
+        .input-group {
+            margin-bottom: 15px;
+        }
+
+        .input-group label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 500;
+            color: #333;
+        }
+
+        .input-group input {
+            width: 100%;
+            padding: 10px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 14px;
+        }
+
+        .input-group input:focus {
+            border-color: #667eea;
+            outline: none;
+        }
+
+        .content {
+            padding: 40px;
+        }
+
+        .section {
+            margin-bottom: 35px;
+        }
+
+        .section-title {
+            font-size: 20px;
+            color: #667eea;
+            margin-bottom: 20px;
+            padding-bottom: 10px;
+            border-bottom: 2px solid #667eea;
+            font-weight: 600;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 8px;
+            color: #333;
+            font-weight: 500;
+            font-size: 14px;
+        }
+
+        input[type="text"],
+        input[type="number"],
+        input[type="date"],
+        textarea,
+        select {
+            width: 100%;
+            padding: 12px 15px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 14px;
+            transition: all 0.3s ease;
+            font-family: inherit;
+        }
+
+        input:focus,
+        textarea:focus,
+        select:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+
+        .row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+        }
+
+        .expense-item {
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 15px;
+            border-left: 4px solid #667eea;
+        }
+
+        .expense-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+        }
+
+        .expense-inputs {
+            display: grid;
+            grid-template-columns: 2fr 1fr 1fr 1fr;
+            gap: 10px;
+            align-items: center;
+        }
+
+        .expense-inputs select {
+            padding: 10px;
+            font-size: 13px;
+        }
+
+        .expense-inputs input[type="number"] {
+            text-align: right;
+        }
+
+        .calculated-amount {
+            font-weight: 600;
+            color: #667eea;
+            text-align: right;
+            font-size: 13px;
+        }
+
+        .income-inputs {
+            display: grid;
+            grid-template-columns: 2fr 1fr 1fr 1fr;
+            gap: 10px;
+            align-items: center;
+        }
+
+        .btn {
+            padding: 12px 30px;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            box-shadow: 0 4px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(102, 126, 234, 0.6);
+        }
+
+        .btn-secondary {
+            background: #6c757d;
+            color: white;
+        }
+
+        .btn-secondary:hover {
+            background: #5a6268;
+        }
+
+        .btn-add {
+            background: #28a745;
+            color: white;
+            font-size: 14px;
+            padding: 10px 20px;
+        }
+
+        .btn-add:hover {
+            background: #218838;
+        }
+
+        .btn-remove {
+            background: #dc3545;
+            color: white;
+            font-size: 12px;
+            padding: 6px 12px;
+        }
+
+        .btn-remove:hover {
+            background: #c82333;
+        }
+
+        .summary {
+            background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
+            padding: 25px;
+            border-radius: 12px;
+            margin-top: 30px;
+        }
+
+        .summary-row {
+            display: flex;
+            justify-content: space-between;
+            padding: 12px 0;
+            border-bottom: 1px solid #dee2e6;
+        }
+
+        .summary-row:last-child {
+            border-bottom: none;
+            font-size: 20px;
+            font-weight: 700;
+            color: #667eea;
+            margin-top: 10px;
+            padding-top: 20px;
+            border-top: 3px solid #667eea;
+        }
+
+        .button-group {
+            display: flex;
+            gap: 15px;
+            margin-top: 30px;
+        }
+
+        .info-box {
+            background: #e7f3ff;
+            border-left: 4px solid #2196F3;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 25px;
+            font-size: 14px;
+            color: #1976D2;
+        }
+
+        .income-item {
+            background: #e8f5e9;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 15px;
+            border-left: 4px solid #4caf50;
+        }
+
+        @media (max-width: 768px) {
+            .row {
+                grid-template-columns: 1fr;
+            }
+            
+            .expense-inputs,
+            .income-inputs {
+                grid-template-columns: 1fr;
+            }
+
+            .button-group {
+                flex-direction: column;
+            }
+
+            .content {
+                padding: 20px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>📊 EÜR Generator</h1>
+            <p>Einnahmen-Überschuss-Rechnung erstellen</p>
+            <div class="data-management">
+                <button class="data-btn" onclick="saveVersion()">💾 Version speichern</button>
+                <button class="data-btn" onclick="openVersionManager()">📋 Versionen verwalten</button>
+                <button class="data-btn" onclick="exportData()">📤 Daten exportieren</button>
+                <button class="data-btn" onclick="importData()">📥 Daten importieren</button>
+                <button class="data-btn" onclick="resetForm()">🔄 Formular zurücksetzen</button>
+            </div>
+        </div>
+
+        <div class="content">
+            <div class="info-box">
+                ℹ️ Füllen Sie alle Felder aus und klicken Sie auf "PDF Generieren", um Ihre Einnahmen-Überschuss-Rechnung als PDF herunterzuladen.
+            </div>
+
+            <!-- Tax Mode Selection -->
+            <div class="section">
+                <h2 class="section-title">⚙️ Umsatzsteuer-Einstellungen</h2>
+                <div class="form-group">
+                    <label style="display: flex; align-items: center; gap: 10px; cursor: pointer;">
+                        <input type="checkbox" id="taxMode" style="width: auto; transform: scale(1.5);">
+                        <span style="font-size: 15px; font-weight: 600;">Regelbesteuerung (Umsatzsteuerpflichtig)</span>
+                    </label>
+                    <p style="margin-top: 8px; font-size: 13px; color: #666;">
+                        <strong>Nicht aktiviert:</strong> Kleinunternehmerregelung (§19 UStG) - Keine Umsatzsteuer<br>
+                        <strong>Aktiviert:</strong> Regelbesteuerung - Mit 19% Umsatzsteuer und Vorsteuer-Abzug
+                    </p>
+                </div>
+            </div>
+
+            <!-- Personal Information -->
+            <div class="section">
+                <h2 class="section-title">👤 Persönliche Angaben</h2>
+                <div class="form-group">
+                    <label for="name">Vollständiger Name</label>
+                    <input type="text" id="name" value="Nejm Eddine Ben Zaida" placeholder="Max Mustermann">
+                </div>
+                <div class="row">
+                    <div class="form-group">
+                        <label for="birthdate">Geburtsdatum</label>
+                        <input type="date" id="birthdate" value="1994-02-24">
+                    </div>
+                    <div class="form-group">
+                        <label for="address">Adresse</label>
+                        <input type="text" id="address" value="Linke Brandstraße 48, 86167 Augsburg" placeholder="Straße Nr., PLZ Ort">
+                    </div>
+                </div>
+                <div class="row">
+                    <div class="form-group">
+                        <label for="taxNumber">Steuernummer</label>
+                        <input type="text" id="taxNumber" value="103/204/10164" placeholder="123/456/78910">
+                    </div>
+                    <div class="form-group">
+                        <label for="wirtschaftsId">Wirtschafts-ID</label>
+                        <input type="text" id="wirtschaftsId" value="DE455356541" placeholder="DE123456789">
+                    </div>
+                </div>
+            </div>
+
+            <!-- Business Information -->
+            <div class="section">
+                <h2 class="section-title">🏢 Gewerbeangaben</h2>
+                <div class="form-group">
+                    <label for="activity">Art der Tätigkeit</label>
+                    <input type="text" id="activity" value="E-Commerce (Drop-shipping, Smile Store)" placeholder="z.B. E-Commerce, Beratung, etc.">
+                </div>
+                <div class="row">
+                    <div class="form-group">
+                        <label for="location">Ort der Tätigkeit</label>
+                        <input type="text" id="location" value="Augsburg" placeholder="Stadt">
+                    </div>
+                    <div class="form-group">
+                        <label for="startDate">Tätigkeit ausgeübt ab</label>
+                        <input type="date" id="startDate" value="2025-06-01">
+                    </div>
+                </div>
+            </div>
+
+            <!-- Period -->
+            <div class="section">
+                <h2 class="section-title">📅 Zeitraum</h2>
+                <div class="row">
+                    <div class="form-group">
+                        <label for="periodFrom">Von</label>
+                        <input type="date" id="periodFrom" value="2025-06-01">
+                    </div>
+                    <div class="form-group">
+                        <label for="periodTo">Bis</label>
+                        <input type="date" id="periodTo" value="2025-12-31">
+                    </div>
+                </div>
+            </div>
+
+            <!-- Income -->
+            <div class="section">
+                <h2 class="section-title">💰 Betriebseinnahmen</h2>
+                <div class="info-box">
+                    💡 Wählen Sie "Monatlich" für wiederkehrende Einnahmen oder "Einmalig" für einmalige Einnahmen. Der Gesamtbetrag wird automatisch für den Zeitraum berechnet.
+                </div>
+                <div id="incomeList">
+                    <div class="income-item">
+                        <div class="expense-header">
+                            <strong>Einnahme 1</strong>
+                        </div>
+                        <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 8px;">
+                            <input type="checkbox" class="income-vat-check" style="width: auto; transform: scale(1.3);">
+                            <label style="margin: 0; font-size: 13px; color: #666;">inkl. 19% USt</label>
+                        </div>
+                        <div class="income-inputs">
+                            <input type="text" class="income-desc" placeholder="Beschreibung (z.B. Umsatzerlöse)" value="Umsatzerlöse">
+                            <select class="income-type">
+                                <option value="einmalig">Einmalig</option>
+                                <option value="monatlich">Monatlich</option>
+                            </select>
+                            <input type="number" class="income-amount" placeholder="0,00 €" step="0.01" value="0">
+                            <div class="calculated-amount income-total">= 0,00 €</div>
+                        </div>
+                        <div class="income-tax-details" style="display: none; margin-top: 8px; padding: 10px; background: #e8f5e9; border-radius: 6px; font-size: 12px; color: #2e7d32;">
+                            <div style="display: flex; justify-content: space-between;">
+                                <span>Netto-Betrag:</span>
+                                <span class="income-net">0,00 €</span>
+                            </div>
+                            <div style="display: flex; justify-content: space-between;">
+                                <span>+ 19% USt:</span>
+                                <span class="income-vat">0,00 €</span>
+                            </div>
+                            <div style="display: flex; justify-content: space-between; font-weight: 600; border-top: 1px solid #4caf50; margin-top: 4px; padding-top: 4px;">
+                                <span>Brutto-Betrag:</span>
+                                <span class="income-gross">0,00 €</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <button class="btn btn-add" onclick="addIncome()">➕ Einnahme hinzufügen</button>
+            </div>
+
+            <!-- Expenses -->
+            <div class="section">
+                <h2 class="section-title">💳 Betriebsausgaben</h2>
+                <div class="info-box">
+                    💡 Wählen Sie "Monatlich" für wiederkehrende Ausgaben oder "Einmalig" für einmalige Ausgaben. Der Gesamtbetrag wird automatisch für den Zeitraum berechnet.
+                </div>
+                <div id="expenseList">
+                    <div class="expense-item">
+                        <div class="expense-header">
+                            <strong>Ausgabe 1</strong>
+                        </div>
+                        <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 8px;">
+                            <input type="checkbox" class="expense-vat-check" style="width: auto; transform: scale(1.3);" checked>
+                            <label style="margin: 0; font-size: 13px; color: #666;">inkl. 19% USt (abzugsfähige Vorsteuer)</label>
+                        </div>
+                        <div class="expense-inputs">
+                            <input type="text" class="expense-desc" placeholder="Beschreibung" value="Shopify Abonnement">
+                            <select class="expense-type">
+                                <option value="einmalig">Einmalig</option>
+                                <option value="monatlich" selected>Monatlich</option>
+                            </select>
+                            <input type="number" class="expense-amount" placeholder="0,00 €" step="0.01" value="10">
+                            <div class="calculated-amount expense-total">= 70,00 €</div>
+                        </div>
+                        <div class="expense-tax-details" style="display: none; margin-top: 8px; padding: 10px; background: #fff3e0; border-radius: 6px; font-size: 12px; color: #e65100;">
+                            <div style="display: flex; justify-content: space-between;">
+                                <span>Netto-Betrag:</span>
+                                <span class="expense-net">0,00 €</span>
+                            </div>
+                            <div style="display: flex; justify-content: space-between;">
+                                <span>+ 19% USt:</span>
+                                <span class="expense-vat">0,00 €</span>
+                            </div>
+                            <div style="display: flex; justify-content: space-between; font-weight: 600; border-top: 1px solid #ff9800; margin-top: 4px; padding-top: 4px;">
+                                <span>Brutto-Betrag:</span>
+                                <span class="expense-gross">0,00 €</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="expense-item">
+                        <div class="expense-header">
+                            <strong>Ausgabe 2</strong>
+                        </div>
+                        <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 8px;">
+                            <input type="checkbox" class="expense-vat-check" style="width: auto; transform: scale(1.3);" checked>
+                            <label style="margin: 0; font-size: 13px; color: #666;">inkl. 19% USt (abzugsfähige Vorsteuer)</label>
+                        </div>
+                        <div class="expense-inputs">
+                            <input type="text" class="expense-desc" placeholder="Beschreibung" value="ChatGPT, Claude AI und sonstige Tools">
+                            <select class="expense-type">
+                                <option value="einmalig">Einmalig</option>
+                                <option value="monatlich" selected>Monatlich</option>
+                            </select>
+                            <input type="number" class="expense-amount" placeholder="0,00 €" step="0.01" value="35">
+                            <div class="calculated-amount expense-total">= 245,00 €</div>
+                        </div>
+                        <div class="expense-tax-details" style="display: none; margin-top: 8px; padding: 10px; background: #fff3e0; border-radius: 6px; font-size: 12px; color: #e65100;">
+                            <div style="display: flex; justify-content: space-between;">
+                                <span>Netto-Betrag:</span>
+                                <span class="expense-net">0,00 €</span>
+                            </div>
+                            <div style="display: flex; justify-content: space-between;">
+                                <span>+ 19% USt:</span>
+                                <span class="expense-vat">0,00 €</span>
+                            </div>
+                            <div style="display: flex; justify-content: space-between; font-weight: 600; border-top: 1px solid #ff9800; margin-top: 4px; padding-top: 4px;">
+                                <span>Brutto-Betrag:</span>
+                                <span class="expense-gross">0,00 €</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <button class="btn btn-add" onclick="addExpense()">➕ Ausgabe hinzufügen</button>
+            </div>
+
+            <!-- Summary -->
+            <div class="summary">
+                <h3 style="margin-bottom: 15px; color: #667eea;">📈 Zusammenfassung</h3>
+                <div class="summary-row" style="font-size: 14px; color: #666;">
+                    <span>Zeitraum:</span>
+                    <span id="periodMonths">7 Monate</span>
+                </div>
+                
+                <!-- Tax Mode Summary -->
+                <div id="taxSummarySection" style="display: none;">
+                    <div class="summary-row" style="background: #e3f2fd; padding: 8px; border-radius: 6px; margin-top: 10px;">
+                        <span style="font-weight: 600;">📊 Umsatzsteuer-Berechnung</span>
+                    </div>
+                    <div class="summary-row" style="font-size: 14px;">
+                        <span>Einnahmen (Netto):</span>
+                        <span id="totalIncomeNet">0,00 €</span>
+                    </div>
+                    <div class="summary-row" style="font-size: 14px; color: #4caf50;">
+                        <span>+ Umsatzsteuer (19%):</span>
+                        <span id="totalIncomeVAT">0,00 €</span>
+                    </div>
+                    <div class="summary-row" style="font-size: 14px;">
+                        <span>Ausgaben (Netto):</span>
+                        <span id="totalExpensesNet">0,00 €</span>
+                    </div>
+                    <div class="summary-row" style="font-size: 14px; color: #ff9800;">
+                        <span>+ Vorsteuer (19%):</span>
+                        <span id="totalExpensesVAT">0,00 €</span>
+                    </div>
+                    <div class="summary-row" style="background: #fff3e0; padding: 8px; border-radius: 6px; font-weight: 600;">
+                        <span>💰 Umsatzsteuer-Zahllast / Erstattung:</span>
+                        <span id="vatBalance">0,00 €</span>
+                    </div>
+                </div>
+                
+                <div class="summary-row">
+                    <span>Betriebseinnahmen (gesamt):</span>
+                    <span id="totalIncome">0,00 €</span>
+                </div>
+                <div class="summary-row">
+                    <span>Betriebsausgaben (gesamt):</span>
+                    <span id="totalExpenses">0,00 €</span>
+                </div>
+                <div class="summary-row">
+                    <span>Gewinn/Verlust:</span>
+                    <span id="result">0,00 €</span>
+                </div>
+            </div>
+
+            <!-- Buttons -->
+            <div class="button-group">
+                <button class="btn btn-primary" onclick="generatePDF()">📄 PDF Generieren & Herunterladen</button>
+                <button class="btn btn-secondary" onclick="calculateSummary()">🔄 Neu Berechnen</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Version Manager Modal -->
+    <div id="versionModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>📋 Gespeicherte Versionen</h2>
+                <span class="close-modal" onclick="closeVersionManager()">&times;</span>
+            </div>
+            <div id="versionList">
+                <p style="text-align: center; color: #999;">Keine gespeicherten Versionen vorhanden.</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Auto-Save Indicator -->
+    <div id="autoSaveIndicator" class="auto-save-indicator">
+        ✓ Automatisch gespeichert
+    </div>
+
+    <!-- Hidden file input for import -->
+    <input type="file" id="importFileInput" accept=".json" style="display: none;">
+
+    <script>
+        let expenseCount = 2;
+        let incomeCount = 1;
+        let autoSaveTimeout = null;
+
+        // ============================================
+        // DATA MANAGEMENT FUNCTIONS
+        // ============================================
+
+        function getAllFormData() {
+            const data = {
+                // Personal data
+                name: document.getElementById('name').value,
+                birthdate: document.getElementById('birthdate').value,
+                address: document.getElementById('address').value,
+                taxNumber: document.getElementById('taxNumber').value,
+                wirtschaftsId: document.getElementById('wirtschaftsId').value,
+                activity: document.getElementById('activity').value,
+                location: document.getElementById('location').value,
+                startDate: document.getElementById('startDate').value,
+                periodFrom: document.getElementById('periodFrom').value,
+                periodTo: document.getElementById('periodTo').value,
+                taxMode: document.getElementById('taxMode').checked,
+                
+                // Income items
+                incomes: [],
+                
+                // Expense items
+                expenses: []
+            };
+            
+            // Collect income data
+            document.querySelectorAll('.income-item').forEach(item => {
+                data.incomes.push({
+                    desc: item.querySelector('.income-desc').value,
+                    type: item.querySelector('.income-type').value,
+                    amount: item.querySelector('.income-amount').value,
+                    hasVAT: item.querySelector('.income-vat-check').checked
+                });
+            });
+            
+            // Collect expense data
+            document.querySelectorAll('.expense-item').forEach(item => {
+                data.expenses.push({
+                    desc: item.querySelector('.expense-desc').value,
+                    type: item.querySelector('.expense-type').value,
+                    amount: item.querySelector('.expense-amount').value,
+                    hasVAT: item.querySelector('.expense-vat-check').checked
+                });
+            });
+            
+            return data;
+        }
+
+        function setAllFormData(data) {
+            // Set personal data
+            document.getElementById('name').value = data.name || '';
+            document.getElementById('birthdate').value = data.birthdate || '';
+            document.getElementById('address').value = data.address || '';
+            document.getElementById('taxNumber').value = data.taxNumber || '';
+            document.getElementById('wirtschaftsId').value = data.wirtschaftsId || '';
+            document.getElementById('activity').value = data.activity || '';
+            document.getElementById('location').value = data.location || '';
+            document.getElementById('startDate').value = data.startDate || '';
+            document.getElementById('periodFrom').value = data.periodFrom || '';
+            document.getElementById('periodTo').value = data.periodTo || '';
+            document.getElementById('taxMode').checked = data.taxMode || false;
+            
+            // Clear existing items
+            document.getElementById('incomeList').innerHTML = '';
+            document.getElementById('expenseList').innerHTML = '';
+            
+            incomeCount = 0;
+            expenseCount = 0;
+            
+            // Add income items
+            if (data.incomes && data.incomes.length > 0) {
+                data.incomes.forEach((income, index) => {
+                    if (index === 0) {
+                        addIncome();
+                    } else {
+                        addIncome();
+                    }
+                    const items = document.querySelectorAll('.income-item');
+                    const item = items[items.length - 1];
+                    item.querySelector('.income-desc').value = income.desc || '';
+                    item.querySelector('.income-type').value = income.type || 'einmalig';
+                    item.querySelector('.income-amount').value = income.amount || 0;
+                    item.querySelector('.income-vat-check').checked = income.hasVAT || false;
+                });
+            } else {
+                addIncome();
+            }
+            
+            // Add expense items
+            if (data.expenses && data.expenses.length > 0) {
+                data.expenses.forEach((expense, index) => {
+                    if (index === 0) {
+                        addExpense();
+                    } else {
+                        addExpense();
+                    }
+                    const items = document.querySelectorAll('.expense-item');
+                    const item = items[items.length - 1];
+                    item.querySelector('.expense-desc').value = expense.desc || '';
+                    item.querySelector('.expense-type').value = expense.type || 'einmalig';
+                    item.querySelector('.expense-amount').value = expense.amount || 0;
+                    item.querySelector('.expense-vat-check').checked = expense.hasVAT || false;
+                });
+            } else {
+                addExpense();
+                addExpense();
+            }
+            
+            updateTaxMode();
+            calculateSummary();
+        }
+
+        function autoSave() {
+            const data = getAllFormData();
+            localStorage.setItem('euer_autosave', JSON.stringify(data));
+            
+            // Show indicator
+            const indicator = document.getElementById('autoSaveIndicator');
+            indicator.style.display = 'block';
+            setTimeout(() => {
+                indicator.style.display = 'none';
+            }, 2000);
+        }
+
+        function loadAutoSave() {
+            const saved = localStorage.getItem('euer_autosave');
+            if (saved) {
+                try {
+                    const data = JSON.parse(saved);
+                    setAllFormData(data);
+                    return true;
+                } catch (e) {
+                    console.error('Fehler beim Laden der Auto-Save Daten:', e);
+                    return false;
+                }
+            }
+            return false;
+        }
+
+        function saveVersion() {
+            const versionName = prompt('Geben Sie einen Namen für diese Version ein:\n(z.B. "Juni 2025" oder "Q2 2025")');
+            if (!versionName) return;
+            
+            const data = getAllFormData();
+            const versions = JSON.parse(localStorage.getItem('euer_versions') || '[]');
+            
+            versions.push({
+                name: versionName,
+                date: new Date().toISOString(),
+                data: data
+            });
+            
+            localStorage.setItem('euer_versions', JSON.stringify(versions));
+            alert('✓ Version "' + versionName + '" erfolgreich gespeichert!');
+        }
+
+        function openVersionManager() {
+            const versions = JSON.parse(localStorage.getItem('euer_versions') || '[]');
+            const versionList = document.getElementById('versionList');
+            
+            if (versions.length === 0) {
+                versionList.innerHTML = '<p style="text-align: center; color: #999;">Keine gespeicherten Versionen vorhanden.</p>';
+            } else {
+                versionList.innerHTML = versions.map((version, index) => `
+                    <div class="version-item">
+                        <div class="version-info">
+                            <div class="version-name">${version.name}</div>
+                            <div class="version-date">Gespeichert: ${new Date(version.date).toLocaleString('de-DE')}</div>
+                        </div>
+                        <div class="version-actions">
+                            <button class="version-btn load" onclick="loadVersion(${index})">📂 Laden</button>
+                            <button class="version-btn delete" onclick="deleteVersion(${index})">🗑️ Löschen</button>
+                        </div>
+                    </div>
+                `).join('');
+            }
+            
+            document.getElementById('versionModal').style.display = 'block';
+        }
+
+        function closeVersionManager() {
+            document.getElementById('versionModal').style.display = 'none';
+        }
+
+        function loadVersion(index) {
+            const versions = JSON.parse(localStorage.getItem('euer_versions') || '[]');
+            if (versions[index]) {
+                setAllFormData(versions[index].data);
+                closeVersionManager();
+                alert('✓ Version "' + versions[index].name + '" wurde geladen!');
+            }
+        }
+
+        function deleteVersion(index) {
+            const versions = JSON.parse(localStorage.getItem('euer_versions') || '[]');
+            if (confirm('Möchten Sie die Version "' + versions[index].name + '" wirklich löschen?')) {
+                versions.splice(index, 1);
+                localStorage.setItem('euer_versions', JSON.stringify(versions));
+                openVersionManager(); // Refresh list
+            }
+        }
+
+        function exportData() {
+            const data = getAllFormData();
+            const dataStr = JSON.stringify(data, null, 2);
+            const dataBlob = new Blob([dataStr], { type: 'application/json' });
+            
+            const url = URL.createObjectURL(dataBlob);
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = `EÜR_Daten_${new Date().toISOString().split('T')[0]}.json`;
+            link.click();
+            
+            URL.revokeObjectURL(url);
+            alert('✓ Daten erfolgreich exportiert!');
+        }
+
+        function importData() {
+            document.getElementById('importFileInput').click();
+        }
+
+        document.getElementById('importFileInput').addEventListener('change', function(e) {
+            const file = e.target.files[0];
+            if (!file) return;
+            
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    const data = JSON.parse(e.target.result);
+                    setAllFormData(data);
+                    alert('✓ Daten erfolgreich importiert!');
+                } catch (error) {
+                    alert('❌ Fehler beim Importieren der Daten. Bitte überprüfen Sie die Datei.');
+                }
+            };
+            reader.readAsText(file);
+            
+            // Reset input
+            e.target.value = '';
+        });
+
+        function resetForm() {
+            if (confirm('Möchten Sie wirklich alle Felder zurücksetzen? Ungespeicherte Änderungen gehen verloren!')) {
+                localStorage.removeItem('euer_autosave');
+                location.reload();
+            }
+        }
+
+        // Trigger auto-save on any input change
+        function scheduleAutoSave() {
+            if (autoSaveTimeout) {
+                clearTimeout(autoSaveTimeout);
+            }
+            autoSaveTimeout = setTimeout(autoSave, 1000); // Save after 1 second of inactivity
+        }
+
+        // ============================================
+        // EXISTING FUNCTIONS (keep all below)
+        // ============================================
+
+
+        function getMonthsBetween() {
+            const fromDate = new Date(document.getElementById('periodFrom').value);
+            const toDate = new Date(document.getElementById('periodTo').value);
+            
+            if (!fromDate || !toDate || fromDate > toDate) return 1;
+            
+            const months = (toDate.getFullYear() - fromDate.getFullYear()) * 12 + 
+                          (toDate.getMonth() - fromDate.getMonth()) + 1;
+            return Math.max(1, months);
+        }
+
+        function calculateVAT(grossAmount, hasVAT) {
+            if (!hasVAT) {
+                return {
+                    net: grossAmount,
+                    vat: 0,
+                    gross: grossAmount
+                };
+            }
+            
+            const net = grossAmount / 1.19;
+            const vat = grossAmount - net;
+            
+            return {
+                net: net,
+                vat: vat,
+                gross: grossAmount
+            };
+        }
+
+        function updateTaxMode() {
+            const taxMode = document.getElementById('taxMode').checked;
+            const taxSummary = document.getElementById('taxSummarySection');
+            
+            // Show/hide tax summary
+            taxSummary.style.display = taxMode ? 'block' : 'none';
+            
+            // Show/hide individual VAT details
+            document.querySelectorAll('.income-tax-details').forEach(el => {
+                el.style.display = taxMode && el.closest('.income-item').querySelector('.income-vat-check').checked ? 'block' : 'none';
+            });
+            
+            document.querySelectorAll('.expense-tax-details').forEach(el => {
+                el.style.display = taxMode && el.closest('.expense-item').querySelector('.expense-vat-check').checked ? 'block' : 'none';
+            });
+            
+            calculateSummary();
+        }
+
+        function addExpense() {
+            expenseCount++;
+            const expenseList = document.getElementById('expenseList');
+            const newExpense = document.createElement('div');
+            newExpense.className = 'expense-item';
+            newExpense.innerHTML = `
+                <div class="expense-header">
+                    <strong>Ausgabe ${expenseCount}</strong>
+                    <button class="btn btn-remove" onclick="removeExpense(this)">🗑️ Entfernen</button>
+                </div>
+                <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 8px;">
+                    <input type="checkbox" class="expense-vat-check" style="width: auto; transform: scale(1.3);">
+                    <label style="margin: 0; font-size: 13px; color: #666;">inkl. 19% USt (abzugsfähige Vorsteuer)</label>
+                </div>
+                <div class="expense-inputs">
+                    <input type="text" class="expense-desc" placeholder="Beschreibung">
+                    <select class="expense-type">
+                        <option value="einmalig">Einmalig</option>
+                        <option value="monatlich">Monatlich</option>
+                    </select>
+                    <input type="number" class="expense-amount" placeholder="0,00 €" step="0.01" value="0">
+                    <div class="calculated-amount expense-total">= 0,00 €</div>
+                </div>
+                <div class="expense-tax-details" style="display: none; margin-top: 8px; padding: 10px; background: #fff3e0; border-radius: 6px; font-size: 12px; color: #e65100;">
+                    <div style="display: flex; justify-content: space-between;">
+                        <span>Netto-Betrag:</span>
+                        <span class="expense-net">0,00 €</span>
+                    </div>
+                    <div style="display: flex; justify-content: space-between;">
+                        <span>+ 19% USt:</span>
+                        <span class="expense-vat">0,00 €</span>
+                    </div>
+                    <div style="display: flex; justify-content: space-between; font-weight: 600; border-top: 1px solid #ff9800; margin-top: 4px; padding-top: 4px;">
+                        <span>Brutto-Betrag:</span>
+                        <span class="expense-gross">0,00 €</span>
+                    </div>
+                </div>
+            `;
+            expenseList.appendChild(newExpense);
+            
+            // Add event listener for VAT checkbox
+            newExpense.querySelector('.expense-vat-check').addEventListener('change', updateTaxMode);
+            
+            calculateSummary();
+        }
+
+        function addIncome() {
+            incomeCount++;
+            const incomeList = document.getElementById('incomeList');
+            const newIncome = document.createElement('div');
+            newIncome.className = 'income-item';
+            newIncome.innerHTML = `
+                <div class="expense-header">
+                    <strong>Einnahme ${incomeCount}</strong>
+                    <button class="btn btn-remove" onclick="removeIncome(this)">🗑️ Entfernen</button>
+                </div>
+                <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 8px;">
+                    <input type="checkbox" class="income-vat-check" style="width: auto; transform: scale(1.3);">
+                    <label style="margin: 0; font-size: 13px; color: #666;">inkl. 19% USt</label>
+                </div>
+                <div class="income-inputs">
+                    <input type="text" class="income-desc" placeholder="Beschreibung">
+                    <select class="income-type">
+                        <option value="einmalig">Einmalig</option>
+                        <option value="monatlich">Monatlich</option>
+                    </select>
+                    <input type="number" class="income-amount" placeholder="0,00 €" step="0.01" value="0">
+                    <div class="calculated-amount income-total">= 0,00 €</div>
+                </div>
+                <div class="income-tax-details" style="display: none; margin-top: 8px; padding: 10px; background: #e8f5e9; border-radius: 6px; font-size: 12px; color: #2e7d32;">
+                    <div style="display: flex; justify-content: space-between;">
+                        <span>Netto-Betrag:</span>
+                        <span class="income-net">0,00 €</span>
+                    </div>
+                    <div style="display: flex; justify-content: space-between;">
+                        <span>+ 19% USt:</span>
+                        <span class="income-vat">0,00 €</span>
+                    </div>
+                    <div style="display: flex; justify-content: space-between; font-weight: 600; border-top: 1px solid #4caf50; margin-top: 4px; padding-top: 4px;">
+                        <span>Brutto-Betrag:</span>
+                        <span class="income-gross">0,00 €</span>
+                    </div>
+                </div>
+            `;
+            incomeList.appendChild(newIncome);
+            
+            // Add event listener for VAT checkbox
+            newIncome.querySelector('.income-vat-check').addEventListener('change', updateTaxMode);
+            
+            calculateSummary();
+        }
+
+        function removeExpense(btn) {
+            btn.closest('.expense-item').remove();
+            calculateSummary();
+        }
+
+        function removeIncome(btn) {
+            btn.closest('.income-item').remove();
+            calculateSummary();
+        }
+
+        function calculateSummary() {
+            const months = getMonthsBetween();
+            const taxMode = document.getElementById('taxMode').checked;
+            
+            document.getElementById('periodMonths').textContent = `${months} Monat${months !== 1 ? 'e' : ''}`;
+            
+            const incomeItems = document.querySelectorAll('.income-item');
+            const expenseItems = document.querySelectorAll('.expense-item');
+            
+            let totalIncome = 0;
+            let totalIncomeNet = 0;
+            let totalIncomeVAT = 0;
+            
+            incomeItems.forEach(item => {
+                const amount = parseFloat(item.querySelector('.income-amount').value) || 0;
+                const type = item.querySelector('.income-type').value;
+                const hasVAT = item.querySelector('.income-vat-check').checked;
+                const calculatedAmount = type === 'monatlich' ? amount * months : amount;
+                
+                const vatCalc = calculateVAT(calculatedAmount, taxMode && hasVAT);
+                
+                item.querySelector('.income-total').textContent = `= ${calculatedAmount.toFixed(2)} €`;
+                
+                if (taxMode && hasVAT) {
+                    item.querySelector('.income-net').textContent = `${vatCalc.net.toFixed(2)} €`;
+                    item.querySelector('.income-vat').textContent = `${vatCalc.vat.toFixed(2)} €`;
+                    item.querySelector('.income-gross').textContent = `${vatCalc.gross.toFixed(2)} €`;
+                    item.querySelector('.income-tax-details').style.display = 'block';
+                    
+                    totalIncomeNet += vatCalc.net;
+                    totalIncomeVAT += vatCalc.vat;
+                } else {
+                    item.querySelector('.income-tax-details').style.display = 'none';
+                    totalIncomeNet += calculatedAmount;
+                }
+                
+                totalIncome += calculatedAmount;
+            });
+            
+            let totalExpenses = 0;
+            let totalExpensesNet = 0;
+            let totalExpensesVAT = 0;
+            
+            expenseItems.forEach(item => {
+                const amount = parseFloat(item.querySelector('.expense-amount').value) || 0;
+                const type = item.querySelector('.expense-type').value;
+                const hasVAT = item.querySelector('.expense-vat-check').checked;
+                const calculatedAmount = type === 'monatlich' ? amount * months : amount;
+                
+                const vatCalc = calculateVAT(calculatedAmount, taxMode && hasVAT);
+                
+                item.querySelector('.expense-total').textContent = `= ${calculatedAmount.toFixed(2)} €`;
+                
+                if (taxMode && hasVAT) {
+                    item.querySelector('.expense-net').textContent = `${vatCalc.net.toFixed(2)} €`;
+                    item.querySelector('.expense-vat').textContent = `${vatCalc.vat.toFixed(2)} €`;
+                    item.querySelector('.expense-gross').textContent = `${vatCalc.gross.toFixed(2)} €`;
+                    item.querySelector('.expense-tax-details').style.display = 'block';
+                    
+                    totalExpensesNet += vatCalc.net;
+                    totalExpensesVAT += vatCalc.vat;
+                } else {
+                    item.querySelector('.expense-tax-details').style.display = 'none';
+                    totalExpensesNet += calculatedAmount;
+                }
+                
+                totalExpenses += calculatedAmount;
+            });
+            
+            const result = taxMode ? (totalIncomeNet - totalExpensesNet) : (totalIncome - totalExpenses);
+            const vatBalance = totalIncomeVAT - totalExpensesVAT;
+            
+            // Update summary
+            document.getElementById('totalIncome').textContent = totalIncome.toFixed(2) + ' €';
+            document.getElementById('totalExpenses').textContent = totalExpenses.toFixed(2) + ' €';
+            document.getElementById('result').textContent = result.toFixed(2) + ' €';
+            document.getElementById('result').style.color = result >= 0 ? '#28a745' : '#dc3545';
+            
+            if (taxMode) {
+                document.getElementById('totalIncomeNet').textContent = totalIncomeNet.toFixed(2) + ' €';
+                document.getElementById('totalIncomeVAT').textContent = totalIncomeVAT.toFixed(2) + ' €';
+                document.getElementById('totalExpensesNet').textContent = totalExpensesNet.toFixed(2) + ' €';
+                document.getElementById('totalExpensesVAT').textContent = totalExpensesVAT.toFixed(2) + ' €';
+                document.getElementById('vatBalance').textContent = vatBalance.toFixed(2) + ' €';
+                document.getElementById('vatBalance').style.color = vatBalance > 0 ? '#dc3545' : '#28a745';
+            }
+        }
+
+        // Event listeners
+        document.getElementById('taxMode').addEventListener('change', function() {
+            updateTaxMode();
+            scheduleAutoSave();
+        });
+        
+        document.addEventListener('input', function(e) {
+            if (e.target.classList.contains('income-amount') || 
+                e.target.classList.contains('expense-amount') ||
+                e.target.id === 'periodFrom' ||
+                e.target.id === 'periodTo' ||
+                e.target.tagName === 'INPUT') {
+                calculateSummary();
+                scheduleAutoSave();
+            }
+        });
+
+        document.addEventListener('change', function(e) {
+            if (e.target.classList.contains('income-type') || 
+                e.target.classList.contains('expense-type') ||
+                e.target.classList.contains('income-vat-check') ||
+                e.target.classList.contains('expense-vat-check') ||
+                e.target.tagName === 'SELECT') {
+                calculateSummary();
+                scheduleAutoSave();
+            }
+        });
+
+        function generatePDF() {
+            const { jsPDF } = window.jspdf;
+            const doc = new jsPDF();
+            
+            // Colors
+            const primaryColor = [102, 126, 234]; // #667eea
+            const darkColor = [44, 62, 80]; // #2c3e50
+            const lightGray = [240, 240, 240];
+            const textColor = [51, 51, 51];
+            
+            // Get all data
+            const name = document.getElementById('name').value;
+            const birthdate = document.getElementById('birthdate').value;
+            const address = document.getElementById('address').value;
+            const taxNumber = document.getElementById('taxNumber').value;
+            const wirtschaftsId = document.getElementById('wirtschaftsId').value;
+            const activity = document.getElementById('activity').value;
+            const location = document.getElementById('location').value;
+            const startDate = document.getElementById('startDate').value;
+            const periodFrom = document.getElementById('periodFrom').value;
+            const periodTo = document.getElementById('periodTo').value;
+            
+            const months = getMonthsBetween();
+            
+            // Calculate totals
+            const incomeItems = document.querySelectorAll('.income-item');
+            const expenseItems = document.querySelectorAll('.expense-item');
+            
+            let totalIncome = 0;
+            let totalExpenses = 0;
+            
+            let incomeData = [];
+            incomeItems.forEach(item => {
+                const desc = item.querySelector('.income-desc').value;
+                const amount = parseFloat(item.querySelector('.income-amount').value) || 0;
+                const type = item.querySelector('.income-type').value;
+                const calculatedAmount = type === 'monatlich' ? amount * months : amount;
+                
+                incomeData.push({
+                    desc: desc,
+                    amount: amount,
+                    type: type,
+                    total: calculatedAmount
+                });
+                totalIncome += calculatedAmount;
+            });
+            
+            let expenseData = [];
+            expenseItems.forEach(item => {
+                const desc = item.querySelector('.expense-desc').value;
+                const amount = parseFloat(item.querySelector('.expense-amount').value) || 0;
+                const type = item.querySelector('.expense-type').value;
+                const calculatedAmount = type === 'monatlich' ? amount * months : amount;
+                
+                expenseData.push({
+                    desc: desc,
+                    amount: amount,
+                    type: type,
+                    total: calculatedAmount
+                });
+                totalExpenses += calculatedAmount;
+            });
+            
+            const result = totalIncome - totalExpenses;
+            
+            // Helper function to draw a box with background
+            function drawBox(x, y, width, height, fillColor) {
+                doc.setFillColor(...fillColor);
+                doc.rect(x, y, width, height, 'F');
+            }
+            
+            // Helper function to draw a line
+            function drawLine(x1, y1, x2, y2, color, thickness = 0.5) {
+                doc.setDrawColor(...color);
+                doc.setLineWidth(thickness);
+                doc.line(x1, y1, x2, y2);
+            }
+            
+            // Start building PDF
+            let yPos = 20;
+            
+            // Title with background
+            doc.setFillColor(...primaryColor);
+            doc.rect(0, 0, 210, 50, 'F');
+            
+            doc.setTextColor(255, 255, 255);
+            doc.setFontSize(20);
+            doc.setFont(undefined, 'bold');
+            doc.text('Einnahmen-Überschuss-Rechnung (EÜR)', 105, 25, { align: 'center' });
+            
+            doc.setFontSize(12);
+            doc.setFont(undefined, 'normal');
+            doc.text('Gewinnermittlung nach § 4 Abs. 3 EStG', 105, 35, { align: 'center' });
+            
+            yPos = 60;
+            doc.setTextColor(...textColor);
+            
+            // Section 1: Personal Information
+            doc.setFontSize(13);
+            doc.setFont(undefined, 'bold');
+            doc.setTextColor(...darkColor);
+            doc.text('1. Angaben zum Steuerpflichtigen', 20, yPos);
+            drawLine(20, yPos + 2, 190, yPos + 2, primaryColor, 1.5);
+            yPos += 10;
+            
+            // Personal info table
+            doc.setFontSize(10);
+            doc.setTextColor(...textColor);
+            const personalData = [
+                ['Name:', name],
+                ['Geburtsdatum:', formatDate(birthdate)],
+                ['Anschrift:', address],
+                ['Steuernummer:', taxNumber],
+                ['Wirtschafts-ID:', wirtschaftsId]
+            ];
+            
+            personalData.forEach(([label, value]) => {
+                doc.setFont(undefined, 'bold');
+                doc.text(label, 25, yPos);
+                doc.setFont(undefined, 'normal');
+                doc.text(value, 70, yPos);
+                yPos += 6;
+            });
+            
+            yPos += 8;
+            
+            // Section 2: Business Information
+            doc.setFontSize(13);
+            doc.setFont(undefined, 'bold');
+            doc.setTextColor(...darkColor);
+            doc.text('2. Angaben zum Gewerbebetrieb', 20, yPos);
+            drawLine(20, yPos + 2, 190, yPos + 2, primaryColor, 1.5);
+            yPos += 10;
+            
+            doc.setFontSize(10);
+            doc.setTextColor(...textColor);
+            const businessData = [
+                ['Art der Tätigkeit:', activity],
+                ['Ort der Tätigkeit:', location],
+                ['Tätigkeit ausgeübt ab:', formatDate(startDate)]
+            ];
+            
+            businessData.forEach(([label, value]) => {
+                doc.setFont(undefined, 'bold');
+                doc.text(label, 25, yPos);
+                doc.setFont(undefined, 'normal');
+                doc.text(value, 70, yPos);
+                yPos += 6;
+            });
+            
+            yPos += 8;
+            
+            // Section 3: Period
+            doc.setFontSize(13);
+            doc.setFont(undefined, 'bold');
+            doc.setTextColor(...darkColor);
+            doc.text('3. Gewinnermittlungszeitraum', 20, yPos);
+            drawLine(20, yPos + 2, 190, yPos + 2, primaryColor, 1.5);
+            yPos += 10;
+            
+            doc.setFontSize(10);
+            doc.setTextColor(...textColor);
+            doc.setFont(undefined, 'bold');
+            doc.text('Zeitraum:', 25, yPos);
+            doc.setFont(undefined, 'normal');
+            doc.text(`${formatDate(periodFrom)} - ${formatDate(periodTo)} (${months} Monat${months !== 1 ? 'e' : ''})`, 70, yPos);
+            yPos += 12;
+            
+            // Section 4: Income and Expenses
+            doc.setFontSize(13);
+            doc.setFont(undefined, 'bold');
+            doc.setTextColor(...darkColor);
+            doc.text('4. Betriebseinnahmen und -ausgaben', 20, yPos);
+            drawLine(20, yPos + 2, 190, yPos + 2, primaryColor, 1.5);
+            yPos += 10;
+            
+            // Income Section with table
+            doc.setFontSize(11);
+            doc.setFont(undefined, 'bold');
+            doc.setTextColor(...darkColor);
+            doc.text('BETRIEBSEINNAHMEN', 25, yPos);
+            yPos += 2;
+            drawLine(25, yPos, 190, yPos, darkColor, 1);
+            yPos += 6;
+            
+            // Income table background
+            const incomeTableStart = yPos;
+            doc.setFontSize(9);
+            doc.setFont(undefined, 'normal');
+            doc.setTextColor(...textColor);
+            
+            if (incomeData.length === 0 || totalIncome === 0) {
+                drawBox(25, yPos - 4, 165, 8, [232, 245, 233]);
+                doc.text('Keine Einnahmen', 30, yPos);
+                doc.text('0,00 €', 185, yPos, { align: 'right' });
+                yPos += 8;
+            } else {
+                incomeData.forEach((item, index) => {
+                    const bgColor = index % 2 === 0 ? [248, 249, 250] : [255, 255, 255];
+                    drawBox(25, yPos - 4, 165, 8, bgColor);
+                    
+                    const typeText = item.type === 'monatlich' ? ` (${item.amount.toFixed(2)} € × ${months})` : ' (Einmalig)';
+                    const fullDesc = item.desc + typeText;
+                    
+                    doc.text(fullDesc.substring(0, 60), 30, yPos);
+                    doc.text(`${item.total.toFixed(2)} €`, 185, yPos, { align: 'right' });
+                    yPos += 8;
+                });
+            }
+            
+            // Income total
+            drawBox(25, yPos - 4, 165, 10, lightGray);
+            doc.setFont(undefined, 'bold');
+            doc.setFontSize(10);
+            doc.text('Summe Betriebseinnahmen', 30, yPos + 2);
+            doc.text(`${totalIncome.toFixed(2)} €`, 185, yPos + 2, { align: 'right' });
+            yPos += 12;
+            
+            // Expenses Section with table
+            doc.setFontSize(11);
+            doc.setFont(undefined, 'bold');
+            doc.setTextColor(...darkColor);
+            doc.text('BETRIEBSAUSGABEN', 25, yPos);
+            yPos += 2;
+            drawLine(25, yPos, 190, yPos, darkColor, 1);
+            yPos += 6;
+            
+            doc.setFontSize(9);
+            doc.setFont(undefined, 'normal');
+            doc.setTextColor(...textColor);
+            
+            if (expenseData.length === 0 || totalExpenses === 0) {
+                drawBox(25, yPos - 4, 165, 8, [255, 235, 238]);
+                doc.text('Keine Ausgaben', 30, yPos);
+                doc.text('0,00 €', 185, yPos, { align: 'right' });
+                yPos += 8;
+            } else {
+                expenseData.forEach((item, index) => {
+                    const bgColor = index % 2 === 0 ? [248, 249, 250] : [255, 255, 255];
+                    drawBox(25, yPos - 4, 165, 8, bgColor);
+                    
+                    const typeText = item.type === 'monatlich' ? ` (${item.amount.toFixed(2)} € × ${months})` : ' (Einmalig)';
+                    const fullDesc = item.desc + typeText;
+                    
+                    doc.text(fullDesc.substring(0, 60), 30, yPos);
+                    doc.text(`${item.total.toFixed(2)} €`, 185, yPos, { align: 'right' });
+                    yPos += 8;
+                });
+            }
+            
+            // Expenses total
+            drawBox(25, yPos - 4, 165, 10, lightGray);
+            doc.setFont(undefined, 'bold');
+            doc.setFontSize(10);
+            doc.text('Summe Betriebsausgaben', 30, yPos + 2);
+            doc.text(`${totalExpenses.toFixed(2)} €`, 185, yPos + 2, { align: 'right' });
+            yPos += 14;
+            
+            // Section 5: Result
+            doc.setFontSize(13);
+            doc.setFont(undefined, 'bold');
+            doc.setTextColor(...darkColor);
+            doc.text('5. Gewinnermittlung', 20, yPos);
+            drawLine(20, yPos + 2, 190, yPos + 2, primaryColor, 1.5);
+            yPos += 10;
+            
+            // Result calculation box
+            const resultBoxStart = yPos;
+            drawBox(25, yPos - 4, 165, 30, [248, 249, 250]);
+            
+            doc.setFontSize(11);
+            doc.setFont(undefined, 'normal');
+            doc.setTextColor(...textColor);
+            doc.text('Betriebseinnahmen', 30, yPos + 2);
+            doc.text(`${totalIncome.toFixed(2)} €`, 185, yPos + 2, { align: 'right' });
+            yPos += 7;
+            
+            doc.text('./. Betriebsausgaben', 30, yPos + 2);
+            doc.text(`${totalExpenses.toFixed(2)} €`, 185, yPos + 2, { align: 'right' });
+            yPos += 10;
+            
+            drawLine(30, yPos, 185, yPos, darkColor, 1.5);
+            yPos += 5;
+            
+            doc.setFont(undefined, 'bold');
+            doc.setFontSize(13);
+            const resultText = result >= 0 ? '= Gewinn' : '= Verlust';
+            const resultColor = result >= 0 ? [40, 167, 69] : [220, 53, 69];
+            doc.setTextColor(...resultColor);
+            doc.text(resultText, 30, yPos + 2);
+            doc.text(`${result.toFixed(2)} €`, 185, yPos + 2, { align: 'right' });
+            yPos += 14;
+            
+            // Section 6: Notes
+            doc.setFontSize(13);
+            doc.setFont(undefined, 'bold');
+            doc.setTextColor(...darkColor);
+            doc.text('6. Hinweise', 20, yPos);
+            drawLine(20, yPos + 2, 190, yPos + 2, primaryColor, 1.5);
+            yPos += 8;
+            
+            doc.setFontSize(9);
+            doc.setFont(undefined, 'normal');
+            doc.setTextColor(...textColor);
+            const noteText = 'Diese Einnahmen-Überschuss-Rechnung wurde nach § 4 Abs. 3 des Einkommensteuergesetzes (EStG) erstellt. Die Aufzeichnungen erfolgen nach dem Zu- und Abflussprinzip.';
+            const splitNote = doc.splitTextToSize(noteText, 170);
+            doc.text(splitNote, 25, yPos);
+            yPos += splitNote.length * 5 + 10;
+            
+            // Signature section
+            yPos = Math.max(yPos, 250);
+            doc.setFontSize(10);
+            doc.setFont(undefined, 'normal');
+            doc.text('_________________________', 30, yPos);
+            doc.text('_________________________', 120, yPos);
+            doc.setFontSize(9);
+            doc.setTextColor(100, 100, 100);
+            doc.text('Ort, Datum', 30, yPos + 5);
+            doc.text('Unterschrift', 120, yPos + 5);
+            
+            // Footer
+            doc.setFontSize(8);
+            doc.setTextColor(150, 150, 150);
+            doc.text(`Erstellt am: ${new Date().toLocaleDateString('de-DE')} mit EÜR-Generator`, 105, 287, { align: 'center' });
+            
+            // Save PDF
+            const fileName = `EÜR_${name.replace(/\s+/g, '_')}_${formatDate(periodFrom).replace(/\./g, '-')}_${formatDate(periodTo).replace(/\./g, '-')}.pdf`;
+            doc.save(fileName);
+        }
+        
+        function formatDate(dateString) {
+            if (!dateString) return '';
+            const date = new Date(dateString);
+            return date.toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric' });
+        }
+        
+        // Initial setup
+        document.addEventListener('DOMContentLoaded', function() {
+            // Try to load auto-saved data
+            const hasAutoSave = loadAutoSave();
+            
+            if (!hasAutoSave) {
+                // If no auto-save, add event listeners to existing VAT checkboxes
+                document.querySelectorAll('.income-vat-check').forEach(checkbox => {
+                    checkbox.addEventListener('change', updateTaxMode);
+                });
+                
+                document.querySelectorAll('.expense-vat-check').forEach(checkbox => {
+                    checkbox.addEventListener('change', updateTaxMode);
+                });
+                
+                // Initial calculation
+                calculateSummary();
+            }
+            
+            // Close modal when clicking outside
+            window.onclick = function(event) {
+                const modal = document.getElementById('versionModal');
+                if (event.target === modal) {
+                    closeVersionManager();
+                }
+            };
+        });
+    </script>
+</body>
+</html>
